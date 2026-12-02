@@ -900,7 +900,7 @@
       </button>
 
       <img id="lightboxImg" src="" alt="放大檢視" onclick="event.stopPropagation(); handleLightboxImageTap(event)"
-           class="max-w-full max-h-[76vh] rounded-2xl shadow-2xl object-contain transition-all duration-200" />
+           class="w-full max-w-full max-h-[82vh] rounded-2xl shadow-2xl object-contain bg-white transition-all duration-200" />
 
       <button type="button" id="lightboxNextBtn" onclick="event.stopPropagation(); stepLightboxPhoto(1)" aria-label="下一張"
               class="hidden absolute right-1 z-10 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center">
@@ -2438,27 +2438,30 @@
                   </div>
                 </div>
 
-                ${item.notes ? `<p class="text-xs text-ink-600 mt-1 leading-relaxed">${item.notes}</p>` : ''}
-                ${subItemsHtml}
                 ${canViewMainRefs ? `
-                  <div class="mt-2 pt-2 border-t border-snow-100 space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-[10px] font-extrabold text-ice-700">📷 參考圖</span>
-                      ${isTravelerMode() ? `
+                  <div class="mt-2.5 space-y-1.5">
+                    <div class="relative rounded-2xl overflow-hidden border border-snow-200 bg-snow-50">
+                      <img src="${mainRefs[0]}" alt="${item.title} 路線參考圖"
+                           onclick="openRefPhotosLightbox('${item.id}', -1, 0)"
+                           class="w-full max-h-56 object-cover block cursor-pointer hover:opacity-95 transition" />
+                      <button type="button" onclick="openRefPhotosLightbox('${item.id}', -1, 0)"
+                              class="absolute bottom-2 right-2 px-2.5 py-1 rounded-xl bg-ink-800/75 text-white text-[10px] font-bold backdrop-blur-xs flex items-center gap-1">
+                        <i class="fa-solid fa-magnifying-glass-plus"></i>
+                        <span>點開放大${mainRefs.length > 1 ? ` (${mainRefs.length}張)` : ''}</span>
+                      </button>
+                    </div>
+                    ${isTravelerMode() ? `
+                      <div class="flex items-center justify-end gap-1.5">
                         <button type="button" onclick="toggleMainRefPhotosVisibility('${item.id}')"
                                 class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${item.refPhotosPublic ? 'bg-ice-600 text-white' : 'bg-snow-200 text-ink-800'} active:scale-95 transition">
                           ${item.refPhotosPublic ? '🌐 公開' : '🔒 僅旅行者可見'}
                         </button>
-                      ` : ''}
-                    </div>
-                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                      ${mainRefs.map((src, rIdx) => `
-                        <img src="${src}" alt="${item.title} 參考圖 ${rIdx + 1}" onclick="openRefPhotosLightbox('${item.id}', -1, ${rIdx})"
-                             class="w-[52px] h-[52px] rounded-xl object-cover border border-snow-300 shrink-0 cursor-pointer hover:opacity-90 transition" />
-                      `).join('')}
-                    </div>
+                      </div>
+                    ` : ''}
                   </div>
                 ` : ''}
+                ${item.notes ? `<p class="text-xs text-ink-600 mt-1 leading-relaxed">${item.notes}</p>` : ''}
+                ${subItemsHtml}
                 ${linkedStoresHtml}
 
                 ${isTravelerMode() ? `
@@ -2982,12 +2985,12 @@
         </div>
       `).join('');
     }
-
+    
     window.handleMainRefPhotosSelect = function(e) {
       const files = Array.from(e.target.files || []);
       if (files.length === 0) return;
       files.forEach(file => {
-        compressImageFile(file, 480, 0.65, (dataUrl) => {
+        compressImageFile(file, 1440, 0.85, (dataUrl) => {
           tempMainRefPhotos.push(dataUrl);
           renderMainRefPhotosPreview();
         });
