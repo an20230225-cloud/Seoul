@@ -1633,6 +1633,7 @@ const APP_BUILD_VERSION = 'v17';
     function initVisitorSessionTracking() {
       // 已改為僅在進入時記錄來訪名單，無需背景計時器
     }
+    let hasInitialCloudSynced = false;
 
     // -------------------- FIREBASE SYNC --------------------
     async function initFirebaseSync() {
