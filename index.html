@@ -1742,8 +1742,11 @@ const APP_BUILD_VERSION = 'v17';
 
     async function syncStateEverywhere() {
       saveLocalTripState();
-      // 未確認讀到雲端最新資料前，禁止本機預設值覆蓋雲端
-      if (!sharedDocRef || isCloudReadOnlyMode || !hasInitialCloudSynced) return;
+      if (!sharedDocRef || isCloudReadOnlyMode) return;
+      if (!hasInitialCloudSynced) {
+        showToast('⏳ 雲端資料同步中，請稍候 1 秒再儲存', 'fa-clock', 'text-amber-300');
+        return;
+      }
       try {
         const slimShoppingItems = (tripState.shoppingItems || []).map(item => {
           const { photoDataUrl, ...rest } = item;
@@ -1754,23 +1757,27 @@ const APP_BUILD_VERSION = 'v17';
           return { ...rest, photoDataUrl: photoDataUrl ? '__IN_SUBCOLLECTION__' : '' };
         });
 
-        const payloadToSync = {
+        // 關鍵淨化：透過 JSON 序列化自動剔除所有 undefined 欄位，防止 Firebase 拒絕整筆寫入
+        const cleanPayload = JSON.parse(JSON.stringify({
           ...tripState,
           shoppingItems: slimShoppingItems,
           wishpoolItems: slimWishpoolItems,
           diaries: [],
           notifications: (tripState.notifications || []).slice(0, 30),
           updatedAt: Date.now()
-        };
-        await setDoc(sharedDocRef, payloadToSync);
+        }));
+
+        await setDoc(sharedDocRef, cleanPayload);
       } catch (err) {
         if (err && (err.code === 'permission-denied' || String(err.message).includes('permission'))) {
           activateReadOnlyArchiveMode();
           showToast('🔒唯讀模式，無法修改雲端資料', 'fa-lock', 'text-amber-300');
+        } else {
+          console.error('Firestore 寫入失敗:', err);
+          showToast('⚠️ 雲端儲存失敗：' + (err?.message || '請檢查網路'), 'fa-circle-xmark', 'text-rose-400');
         }
       }
     }
-
 
     function pushTargetedNotification(type, targetUser, title, detail, targetTab = 'itinerary') {
       if (isCloudReadOnlyMode) return;
@@ -3912,35 +3919,52 @@ let activeDragShopId = null;
       e.preventDefault();
       if (!isTravelerMode()) return;
       const editId = document.getElementById('shopEditIdInput').value;
-      const store = document.getElementById('shopStoreInput').value;
+      const store = document.getElementById('shopStoreInput').value || 'daiso';
       const name = document.getElementById('shopNameInput').value.trim();
-      const selfQty = parseInt(document.getElementById('shopSelfQtyInput').value || '0', 10);
+      const rawQty = parseInt(document.getElementById('shopSelfQtyInput').value, 10);
+      const selfQty = Number.isNaN(rawQty) ? 1 : Math.max(0, rawQty);
       const note = document.getElementById('shopNoteInput').value.trim();
       if (!name) return;
+
+      if (!Array.isArray(tripState.shoppingItems)) tripState.shoppingItems = [];
 
       const finalPhoto = tempShopPhotoDataUrl || '';
       const targetId = editId || ('shop-' + Date.now());
 
       if (editId) {
-        const target = (tripState.shoppingItems || []).find(i => i.id === editId);
+        const target = tripState.shoppingItems.find(i => i.id === editId);
         if (target) {
-          Object.assign(target, { store, name, note, selfQty, photoDataUrl: finalPhoto });
+          target.store = store;
+          target.name = name;
+          target.note = note;
+          target.selfQty = selfQty;
+          target.photoDataUrl = finalPhoto;
         }
-        showToast('已更新商品！');
       } else {
         tripState.shoppingItems.unshift({
-          id: targetId, store, name, note, selfQty, requests: {}, bought: false, photoDataUrl: finalPhoto
+          id: targetId,
+          store,
+          priority: '必買',
+          name,
+          note,
+          selfQty,
+          requests: {},
+          bought: false,
+          photoDataUrl: finalPhoto
         });
-        showToast('已加入購物清單！');
       }
 
       tempShopPhotoDataUrl = '';
       closeAddShoppingModal();
-      await saveShopPhotoToSubcollection(targetId, finalPhoto);
-      syncStateEverywhere();
       renderAll();
-    };
 
+      // 先同步主清單文字，再上傳圖片子集合，避免圖片網路慢卡住整筆儲存
+      await syncStateEverywhere();
+      if (finalPhoto) {
+        await saveShopPhotoToSubcollection(targetId, finalPhoto);
+      }
+      showToast(editId ? '已更新商品！' : '已加入購物清單！');
+    };
     window.submitFamilyPlusOneNotification = function() {
       if (isCloudReadOnlyMode) return;
       const myName = userIdentity.nickname || '家人';
