@@ -1082,16 +1082,22 @@
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // 👇👇👇 【步驟一】請把你的 Firebase 設定貼在這裡（從 Firebase 控制台 -> 專案設定 複製）👇👇👇
+    // 👇👇👇 【步驟一】首爾版 Firebase 設定（已清理全形空白）👇👇👇
     const MY_FIREBASE_CONFIG = {
-    apiKey: "AIzaSyDtqCoqDyrlJBeccLLnEv58Lxu4-Nk1Mhg",
-    authDomain: "my-first-app-fa416.firebaseapp.com",
-    projectId: "my-first-app-fa416",
-    storageBucket: "my-first-app-fa416.firebasestorage.app",
-    messagingSenderId: "214454395557",
-    appId: "1:214454395557:web:b7ca949b56fedce131634c"
-  };
+      apiKey: "AIzaSyDtqCoqDyrlJBeccLLnEv58Lxu4-Nk1Mhg",
+      authDomain: "my-first-app-fa416.firebaseapp.com",
+      projectId: "my-first-app-fa416",
+      storageBucket: "my-first-app-fa416.firebasestorage.app",
+      messagingSenderId: "214454395557",
+      appId: "1:214454395557:web:b7ca949b56fedce131634c"
+    };
     // 👆👆👆 【步驟一結束】 👆👆👆
+
+    // 首爾版獨立集合與本機快取 Key（與大阪 osaka_trip_2027 分開）
+    const DB_ROOT_COLLECTION = 'seoul_trip_2026';
+    const DB_DOC_ID = 'main_board';
+    const IDENTITY_KEY = 'seoul2026_identity_v1';
+    const LOCAL_KEY = 'seoul2026_state_v1';
 
     const FIXED_TRAVELER_NAMES = ['小吉郎', '吉郎'];
     const SUPER_ADMIN_NAME = '小吉郎';
